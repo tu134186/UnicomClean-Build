@@ -1,6 +1,7 @@
 #import "UCUI.h"
 #import "UCDraw.h"
 #import "UCGrab.h"
+#import "UCTap.h"
 #import <QuartzCore/QuartzCore.h>
 
 #define UC_TEXT      [UIColor colorWithWhite:0.09 alpha:1]
@@ -212,6 +213,7 @@ static CGFloat UIScale(void) {
 - (void)onClosePressed;
 - (void)onProfile;
 - (void)onGear;
+- (void)onCardTap:(UITapGestureRecognizer *)g;
 - (void)onLongPressTitle:(UILongPressGestureRecognizer *)g;
 @end
 
@@ -354,6 +356,7 @@ static CGFloat UIScale(void) {
     // ---------- 话费大卡 ----------
     self.feeCard = [[UCCard alloc] initWithFrame:CGRectMake(pad, y, contentW, 186 * s)];
     self.feeCard.layer.cornerRadius = 26 * s;
+    self.feeCard.tag = 9101;
     [self.scroll addSubview:self.feeCard];
 
     // 中国结水印
@@ -398,7 +401,7 @@ static CGFloat UIScale(void) {
     self.feePillLabel.textAlignment = NSTextAlignmentCenter;
     [self.feePill addSubview:self.feePillLabel];
 
-    UITapGestureRecognizer *tapFee = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(onClosePressed)];
+    UITapGestureRecognizer *tapFee = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(onCardTap:)];
     [self.feeCard addGestureRecognizer:tapFee];
 
     y += 186 * s + 13 * s;
@@ -412,6 +415,7 @@ static CGFloat UIScale(void) {
     self.flowCard = [[UCCard alloc] initWithFrame:CGRectMake(pad, y, cw, cardH)];
     self.flowCard.layer.cornerRadius = 24 * s;
     self.flowCard.clipsToBounds = NO;
+    self.flowCard.tag = 9102;
     [self.scroll addSubview:self.flowCard];
 
     self.flowWave = [[UCDrawView alloc] initWithFrame:CGRectMake(0, cardH - 62 * s, cw, 62 * s)];
@@ -454,12 +458,13 @@ static CGFloat UIScale(void) {
     self.flowDetail.frame = CGRectMake(16 * s, cardH - 30 * s, cw - 32 * s, 18 * s);
     [self.flowCard addSubview:self.flowDetail];
 
-    UITapGestureRecognizer *tapFlow = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(onClosePressed)];
+    UITapGestureRecognizer *tapFlow = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(onCardTap:)];
     [self.flowCard addGestureRecognizer:tapFlow];
 
     // 语音
     self.voiceCard = [[UCCard alloc] initWithFrame:CGRectMake(pad + cw + gap, y, cw, cardH)];
     self.voiceCard.layer.cornerRadius = 24 * s;
+    self.voiceCard.tag = 9103;
     [self.scroll addSubview:self.voiceCard];
 
     self.voiceWave = [[UCDrawView alloc] initWithFrame:CGRectMake(0, cardH - 62 * s, cw, 62 * s)];
@@ -495,7 +500,7 @@ static CGFloat UIScale(void) {
     self.voiceDetail.frame = CGRectMake(16 * s, cardH - 30 * s, cw - 32 * s, 18 * s);
     [self.voiceCard addSubview:self.voiceDetail];
 
-    UITapGestureRecognizer *tapVoice = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(onClosePressed)];
+    UITapGestureRecognizer *tapVoice = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(onCardTap:)];
     [self.voiceCard addGestureRecognizer:tapVoice];
 
     y += cardH + 13 * s;
@@ -503,6 +508,7 @@ static CGFloat UIScale(void) {
     // ---------- 搜索 ----------
     self.searchBar = [[UCCard alloc] initWithFrame:CGRectMake(pad, y, contentW, 70 * s)];
     self.searchBar.layer.cornerRadius = 35 * s;
+    self.searchBar.tag = 9104;
     [self.scroll addSubview:self.searchBar];
 
     self.searchTile = [[UCIconTile alloc] initWithSymbol:@"magnifyingglass"
@@ -521,7 +527,7 @@ static CGFloat UIScale(void) {
     self.searchArrow.frame = CGRectMake(contentW - 34 * s, 29 * s, 8 * s, 14 * s);
     [self.searchBar addSubview:self.searchArrow];
 
-    UITapGestureRecognizer *tapSearch = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(onClosePressed)];
+    UITapGestureRecognizer *tapSearch = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(onCardTap:)];
     [self.searchBar addGestureRecognizer:tapSearch];
 
     y += 70 * s + 11 * s;
@@ -537,6 +543,7 @@ static CGFloat UIScale(void) {
     self.rowServiceTile = (UCIconTile *)[self.rowService viewWithTag:9001];
     self.rowServiceTitle = (UILabel *)[self.rowService viewWithTag:9002];
     self.rowServiceSub = (UILabel *)[self.rowService viewWithTag:9003];
+    self.rowService.tag = 9105;
     [self.scroll addSubview:self.rowService];
     y += rowH + rowGap;
 
@@ -547,6 +554,7 @@ static CGFloat UIScale(void) {
     self.rowCSTile = (UCIconTile *)[self.rowCS viewWithTag:9001];
     self.rowCSTitle = (UILabel *)[self.rowCS viewWithTag:9002];
     self.rowCSSub = (UILabel *)[self.rowCS viewWithTag:9003];
+    self.rowCS.tag = 9106;
     [self.scroll addSubview:self.rowCS];
     y += rowH + rowGap;
 
@@ -557,6 +565,7 @@ static CGFloat UIScale(void) {
     self.rowPayTile = (UCIconTile *)[self.rowPay viewWithTag:9001];
     self.rowPayTitle = (UILabel *)[self.rowPay viewWithTag:9002];
     self.rowPaySub = (UILabel *)[self.rowPay viewWithTag:9003];
+    self.rowPay.tag = 9107;
     [self.scroll addSubview:self.rowPay];
     y += rowH + 28 * s + safeBottom;
 
@@ -594,7 +603,7 @@ static CGFloat UIScale(void) {
     arrow.frame = CGRectMake(frame.size.width - 32 * s, (frame.size.height - 14 * s) / 2.0, 8 * s, 14 * s);
     [row addSubview:arrow];
 
-    UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(onClosePressed)];
+    UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(onCardTap:)];
     [row addGestureRecognizer:tap];
     return row;
 }- (void)placeNumber:(UILabel *)num unit:(UILabel *)unit x:(CGFloat)x y:(CGFloat)y h:(CGFloat)maxH maxW:(CGFloat)maxW {
@@ -644,8 +653,24 @@ static CGFloat UIScale(void) {
 }
 
 - (void)onProfile {
-    // 回原版，让用户自己去「我的」
-    if (self.onClose) self.onClose();
+    if (self.onJump) self.onJump(@"我的");
+    else if (self.onClose) self.onClose();
+}
+
+- (void)onCardTap:(UITapGestureRecognizer *)g {
+    NSString *kw = nil;
+    switch (g.view.tag) {
+        case 9101: kw = @"剩余话费"; break;
+        case 9102: kw = @"剩余通用流量"; break;
+        case 9103: kw = @"剩余语音"; break;
+        case 9104: kw = @"搜索"; break;
+        case 9105: kw = @"服务大厅"; break;
+        case 9106: kw = @"在线客服"; break;
+        case 9107: kw = @"交话费"; break;
+        default: break;
+    }
+    if (!kw) return;
+    if (self.onJump) self.onJump(kw);
 }
 
 - (void)onGear {
@@ -718,7 +743,15 @@ static CGFloat UIScale(void) {
 @property (nonatomic, strong) UCFloatBall *ball;
 @property (nonatomic, assign) NSInteger probeCount;
 @property (nonatomic, assign) BOOL userClosed;
+@property (nonatomic, strong) NSTimer *restoreTimer;
+@property (nonatomic, assign) NSInteger restoreTicks;
 
+- (void)jumpWithKeyword:(NSString *)kw;
+- (void)hidePanelForJump;
+- (void)startRestoreWatch;
+- (void)checkRestore;
+- (void)toast:(NSString *)msg;
+- (NSArray<NSString *> *)candidatesFor:(NSString *)kw;
 - (UIWindowScene *)activeScene;
 - (void)buildBall;
 - (void)handlePan:(UIPanGestureRecognizer *)g;
@@ -849,6 +882,7 @@ static CGFloat UIScale(void) {
     self.rootVC = [[UCRootVC alloc] init];
     __weak typeof(self) wself = self;
     self.rootVC.onClose = ^{ [wself hidePanel]; };
+    self.rootVC.onJump = ^(NSString *kw) { [wself jumpWithKeyword:kw]; };
     self.rootVC.onDiagnose = ^{ [wself exportDump]; };
     self.panelWindow.rootViewController = self.rootVC;
     self.panelWindow.hidden = NO;
@@ -860,6 +894,112 @@ static CGFloat UIScale(void) {
     self.userClosed = YES;
     self.panelWindow.hidden = YES;
     self.ballWindow.hidden = NO;
+}
+
+
+#pragma mark - 跳到原版对应页面
+
+- (NSArray<NSString *> *)candidatesFor:(NSString *)kw {
+    if ([kw isEqualToString:@"剩余通用流量"]) return @[@"剩余通用流量", @"剩余流量", @"通用流量"];
+    if ([kw isEqualToString:@"剩余话费"])     return @[@"剩余话费", @"话费"];
+    if ([kw isEqualToString:@"剩余语音"])     return @[@"剩余语音", @"语音"];
+    if ([kw isEqualToString:@"交话费"])       return @[@"交话费", @"充话费", @"充值"];
+    if ([kw isEqualToString:@"服务大厅"])     return @[@"服务大厅", @"服务"];
+    if ([kw isEqualToString:@"在线客服"])     return @[@"在线客服", @"客服"];
+    if ([kw isEqualToString:@"我的"])         return @[@"我的", @"我的账户"];
+    return @[kw];
+}
+
+- (void)jumpWithKeyword:(NSString *)kw {
+    if (kw.length == 0) return;
+    [self hidePanelForJump];
+
+    NSMutableArray *skip = [NSMutableArray array];
+    if (self.panelWindow) [skip addObject:self.panelWindow];
+    if (self.ballWindow)  [skip addObject:self.ballWindow];
+
+    NSArray *cands = [self candidatesFor:kw];
+    __weak typeof(self) wself = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.30 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        BOOL ok = NO;
+        for (NSString *c in cands) {
+            if (UCTapByKeyword(c, skip)) { ok = YES; break; }
+        }
+        if (!ok) {
+            [wself toast:@"原版里没找到这个入口"];
+            [wself showPanel];
+            return;
+        }
+        [wself startRestoreWatch];
+    });
+}
+
+- (void)hidePanelForJump {
+    if (self.panelWindow) self.panelWindow.hidden = YES;
+    if (self.ballWindow)  self.ballWindow.hidden = NO;
+}
+
+- (void)startRestoreWatch {
+    [self.restoreTimer invalidate];
+    self.restoreTicks = 0;
+    self.restoreTimer = [NSTimer scheduledTimerWithTimeInterval:0.5
+                                                         target:self
+                                                       selector:@selector(checkRestore)
+                                                       userInfo:nil
+                                                        repeats:YES];
+}
+
+- (void)checkRestore {
+    if (self.panelWindow && !self.panelWindow.hidden) {
+        [self.restoreTimer invalidate]; self.restoreTimer = nil; return;
+    }
+    if (self.restoreTicks++ > 240) {
+        [self.restoreTimer invalidate]; self.restoreTimer = nil; return;
+    }
+    __weak typeof(self) wself = self;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        [[UCGrab shared] refresh];
+        UCGrab *g = [UCGrab shared];
+        BOOL home = (g.fee.length > 0 && g.flow.length > 0);
+        if (!home) return;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [wself.restoreTimer invalidate];
+            wself.restoreTimer = nil;
+            [wself showPanel];
+        });
+    });
+}
+
+- (void)toast:(NSString *)msg {
+    UIWindow *target = nil;
+    for (UIWindow *ww in [UIApplication sharedApplication].windows) {
+        if (ww.isKeyWindow) { target = ww; break; }
+    }
+    if (!target) target = [UIApplication sharedApplication].windows.firstObject;
+    if (!target) return;
+
+    UILabel *l = [[UILabel alloc] init];
+    l.text = msg;
+    l.font = [UIFont systemFontOfSize:14 weight:UIFontWeightMedium];
+    l.textColor = [UIColor whiteColor];
+    l.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.80];
+    l.textAlignment = NSTextAlignmentCenter;
+    l.layer.cornerRadius = 10;
+    l.layer.cornerCurve = kCACornerCurveContinuous;
+    l.clipsToBounds = YES;
+
+    CGSize sz = [l sizeThatFits:CGSizeMake(320, 40)];
+    CGFloat w = MAX(sz.width + 34, 110);
+    CGRect b = target.bounds;
+    l.frame = CGRectMake((b.size.width - w) / 2.0, b.size.height * 0.76, w, 38);
+    l.alpha = 0;
+    [target addSubview:l];
+
+    [UIView animateWithDuration:0.2 animations:^{ l.alpha = 1.0; } completion:^(BOOL finished) {
+        [UIView animateWithDuration:0.3 delay:1.5 options:0 animations:^{ l.alpha = 0.0; }
+                         completion:^(BOOL f2) { [l removeFromSuperview]; }];
+    }];
 }
 
 - (BOOL)isShowing {
