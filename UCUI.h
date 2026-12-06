@@ -25,6 +25,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)showPanel;
 - (void)hidePanel;
 - (BOOL)isShowing;
+- (void)noteVCAppeared:(UIViewController *)vc;
 @end
 
 NS_ASSUME_NONNULL_END
