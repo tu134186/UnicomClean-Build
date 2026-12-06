@@ -32,14 +32,33 @@ jobs:
           PY
 
       - name: Install build dependencies
+        env:
+          GIT_TERMINAL_PROMPT: "0"
         run: |
-          git clone --recursive --depth 1 https://github.com/theos/theos.git "$HOME/theos"
-          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
-          brew install ldid xz dpkg
-          if ! find "$HOME/theos/sdks" -maxdepth 1 -name '*.sdk' -type d | grep -q .; then
-            git clone --depth 1 https://github.com/theos/sdks.git "$RUNNER_TEMP/theos-sdks"
-            cp -R "$RUNNER_TEMP/theos-sdks/"*.sdk "$HOME/theos/sdks/"
+          set -x
+          git config --global --unset-all http.https://github.com/.extraheader || true
+          git config --system --unset-all http.https://github.com/.extraheader || true
+          rm -rf "$HOME/theos"
+          for i in 1 2 3; do
+            if git clone --recursive --depth 1 -c http.extraHeader= https://github.com/theos/theos.git "$HOME/theos"; then break; fi
+            sleep 3
+          done
+          if [ ! -f "$HOME/theos/makefiles/common.mk" ]; then
+            echo "== git clone failed, falling back to tarball =="
+            rm -rf "$HOME/theos"; mkdir -p "$HOME/theos"
+            curl -fL --retry 3 -o /tmp/theos.tar.gz https://codeload.github.com/theos/theos/tar.gz/refs/heads/master
+            tar xzf /tmp/theos.tar.gz -C "$HOME/theos" --strip-components=1
           fi
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+          brew install ldid xz dpkg || true
+          if ! find "$HOME/theos/sdks" -maxdepth 1 -name '*.sdk' -type d | grep -q .; then
+            git clone --depth 1 -c http.extraHeader= https://github.com/theos/sdks.git "$RUNNER_TEMP/theos-sdks" \
+              || (mkdir -p "$RUNNER_TEMP/theos-sdks" && curl -fL --retry 3 -o /tmp/sdks.tar.gz https://codeload.github.com/theos/sdks/tar.gz/refs/heads/master && tar xzf /tmp/sdks.tar.gz -C "$RUNNER_TEMP/theos-sdks" --strip-components=1)
+            mkdir -p "$HOME/theos/sdks"
+            cp -R "$RUNNER_TEMP/theos-sdks/"*.sdk "$HOME/theos/sdks/" || true
+          fi
+          ls "$HOME/theos" | head -20
+          ls "$HOME/theos/sdks" | head -5
 
       - name: Fix script permissions
         run: chmod 755 layout/DEBIAN/postinst || true
