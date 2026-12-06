@@ -2,6 +2,7 @@
 #import "UCDraw.h"
 #import "UCGrab.h"
 #import "UCTap.h"
+#import "UCWeb.h"
 #import <QuartzCore/QuartzCore.h>
 
 #define UC_TEXT      [UIColor colorWithWhite:0.09 alpha:1]
@@ -780,6 +781,9 @@ static CGFloat UIScale(void) {
 - (void)noteVCAppeared:(UIViewController *)vc;
 - (void)fadePanelOut;
 - (void)waitForJumpThenFade;
+- (NSString *)urlForKeyword:(NSString *)kw;
+- (NSString *)titleForKeyword:(NSString *)kw;
+- (void)openWeb:(NSString *)url title:(NSString *)title;
 - (void)startRestoreWatch;
 - (void)checkRestore;
 - (void)toast:(NSString *)msg;
@@ -945,9 +949,57 @@ static CGFloat UIScale(void) {
     return @[kw];
 }
 
+- (NSString *)urlForKeyword:(NSString *)kw {
+    // 这些是联通 App 自己的 H5 页面地址（从官方 App 里提取），
+    // 用 App 内的 WKWebView 打开，登录态自动带上，比模拟点击稳得多。
+    if ([kw isEqualToString:@"剩余话费"])
+        return @"https://imgxx.client.10010.com/shengyuhuafei2/index.html";
+    if ([kw isEqualToString:@"剩余通用流量"])
+        return @"https://imgxx.client.10010.com/yuliangchaxunsf/index.html";
+    if ([kw isEqualToString:@"剩余语音"])
+        return @"https://imgxx.client.10010.com/yuliangchaxunsf/index.html?isVoice=true";
+    if ([kw isEqualToString:@"搜索"])
+        return @"https://img.client.10010.com/search2020/index.html";
+    if ([kw isEqualToString:@"交话费"])
+        return @"https://m.client.10010.com/mobileService/openPlatform/openPlatLineNew.htm"
+                "?to_url=https://upay.10010.com/npfwap/npfMobWeb/bankcharge/init"
+                "?serviceType=01&channel=06-0324-6109-ck2z";
+    return nil;
+}
+
+- (NSString *)titleForKeyword:(NSString *)kw {
+    if ([kw isEqualToString:@"剩余话费"])     return @"话费详情";
+    if ([kw isEqualToString:@"剩余通用流量"]) return @"流量详情";
+    if ([kw isEqualToString:@"剩余语音"])     return @"语音详情";
+    if ([kw isEqualToString:@"搜索"])         return @"搜索";
+    if ([kw isEqualToString:@"交话费"])       return @"充话费";
+    if ([kw isEqualToString:@"服务大厅"])     return @"服务";
+    if ([kw isEqualToString:@"在线客服"])     return @"在线客服";
+    if ([kw isEqualToString:@"我的"])         return @"我的";
+    return kw;
+}
+
+- (void)openWeb:(NSString *)url title:(NSString *)title {
+    if (!self.rootVC) return;
+    UCWebVC *vc = [[UCWebVC alloc] init];
+    vc.urlString = url;
+    vc.pageTitle = title;
+    vc.modalPresentationStyle = UIModalPresentationFullScreen;
+    [self.rootVC presentViewController:vc animated:YES completion:nil];
+}
+
 - (void)jumpWithKeyword:(NSString *)kw {
     if (kw.length == 0) return;
 
+    // 第一优先：直接打开官方 H5 页面
+    NSString *url = [self urlForKeyword:kw];
+    if (url.length) {
+        UCLogLine([NSString stringWithFormat:@"jump [%@] -> WEB %@", kw, url]);
+        [self openWeb:url title:[self titleForKeyword:kw]];
+        return;
+    }
+
+    // 没有 H5 地址的（服务大厅 / 我的 / 客服），退回模拟点击
     NSMutableArray *skip = [NSMutableArray array];
     if (self.panelWindow) [skip addObject:self.panelWindow];
     if (self.ballWindow)  [skip addObject:self.ballWindow];
