@@ -773,11 +773,13 @@ static CGFloat UIScale(void) {
 @property (nonatomic, copy) NSString *jumpFromVCName;
 @property (nonatomic, assign) BOOL jumpLeftHome;
 @property (nonatomic, assign) BOOL jumping;
+@property (nonatomic, assign) NSInteger waitTicks;
 
 - (void)jumpWithKeyword:(NSString *)kw;
 - (void)hidePanelForJump;
 - (void)noteVCAppeared:(UIViewController *)vc;
 - (void)fadePanelOut;
+- (void)waitForJumpThenFade;
 - (void)startRestoreWatch;
 - (void)checkRestore;
 - (void)toast:(NSString *)msg;
@@ -938,7 +940,7 @@ static CGFloat UIScale(void) {
     if ([kw isEqualToString:@"剩余语音"])     return @[@"剩余语音", @"语音"];
     if ([kw isEqualToString:@"交话费"])       return @[@"交话费", @"充话费", @"充值"];
     if ([kw isEqualToString:@"服务大厅"])     return @[@"服务大厅", @"服务"];
-    if ([kw isEqualToString:@"在线客服"])     return @[@"在线客服", @"客服"];
+    if ([kw isEqualToString:@"在线客服"])     return @[@"在线客服", @"在线客服中心"];
     if ([kw isEqualToString:@"我的"])         return @[@"我的", @"我的账户"];
     return @[kw];
 }
@@ -950,28 +952,50 @@ static CGFloat UIScale(void) {
     if (self.panelWindow) [skip addObject:self.panelWindow];
     if (self.ballWindow)  [skip addObject:self.ballWindow];
 
+    NSString *before = UCVisibleVCName();
+
     // 清爽版还盖着的时候就把触点发出去 —— 原版在底下完成跳转
     NSArray *cands = [self candidatesFor:kw];
     BOOL ok = NO;
+    NSString *usedWord = nil;
     for (NSString *c in cands) {
-        if (UCTapByKeyword(c, skip)) { ok = YES; break; }
+        if (UCTapByKeyword(c, skip)) { ok = YES; usedWord = c; break; }
     }
+    UCLogLine([NSString stringWithFormat:@"jump [%@] -> %@",
+               kw, ok ? usedWord : @"未找到"]);
+
     if (!ok) {
-        [self toast:@"这个入口没点动"];
+        [self toast:@"这版联通里没找到这个入口"];
         return;
     }
 
-    self.jumpFromVCName = UCVisibleVCName();
+    self.jumpFromVCName = before;
     self.jumpLeftHome = NO;
     self.jumping = YES;
+    self.waitTicks = 0;
+    [self waitForJumpThenFade];
+}
+
+// 等原版真的跳走了，再把清爽版淡出 —— 用户就不会看到中间那一下原版首页
+- (void)waitForJumpThenFade {
+    self.waitTicks++;
+    NSString *cur = UCVisibleVCName();
+    BOOL moved = (cur && self.jumpFromVCName && ![cur isEqualToString:self.jumpFromVCName]);
 
     __weak typeof(self) wself = self;
-    // 等原版 push 动画走完，再把面板淡出，用户看到的就是「清爽版 → 详情页」
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.42 * NSEC_PER_SEC)),
-                   dispatch_get_main_queue(), ^{
-        [wself fadePanelOut];
-        [wself startRestoreWatch];
-    });
+    if (moved) {
+        [self fadePanelOut];
+        [self startRestoreWatch];
+        return;
+    }
+    if (self.waitTicks > 14) {
+        // 1.4 秒还没跳走，说明入口没生效，干脆留在清爽版
+        self.jumping = NO;
+        [self toast:@"这个入口没反应"];
+        return;
+    }
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.10 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{ [wself waitForJumpThenFade]; });
 }
 
 // 原版首页重新出现（用户从详情页返回）时立即把清爽版盖回来
