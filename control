@@ -1,6 +1,6 @@
 Package: com.tu134186.unicomclean
 Name: 联通清爽版
-Version: 0.4.0
+Version: 0.4.1
 Architecture: iphoneos-arm64
 Description: 中国联通 App 首页整页重构为清爽粉色版，只留话费、流量、语音与常用入口，并一键切回原版。
 Maintainer: tu134186
