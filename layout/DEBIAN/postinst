@@ -1,0 +1,18 @@
+#!/bin/sh
+# 联通清爽版 postinst —— 只补链接，绝不删除任何 dylib（roothide 铁律）
+JB=""
+[ -d /var/jb ] && JB="/var/jb"
+
+DL="${JB}/Library/MobileSubstrate/DynamicLibraries"
+TI="${JB}/usr/lib/TweakInject"
+
+chmod 644 "${DL}/UnicomClean.dylib" 2>/dev/null
+chmod 644 "${DL}/UnicomClean.plist" 2>/dev/null
+chown mobile:mobile "${DL}/UnicomClean.dylib" 2>/dev/null
+
+if [ -d "$TI" ]; then
+  ln -sf "${DL}/UnicomClean.dylib" "${TI}/UnicomClean.dylib" 2>/dev/null
+  ln -sf "${DL}/UnicomClean.plist" "${TI}/UnicomClean.plist" 2>/dev/null
+fi
+
+exit 0
