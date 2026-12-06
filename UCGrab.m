@@ -8,6 +8,17 @@ typedef struct {
     char text[256];
 } UCNode;
 
+static NSMutableArray<NSString *> *sUCLog = nil;
+
+void UCLogLine(NSString *line) {
+    if (line.length == 0) return;
+    if (!sUCLog) sUCLog = [NSMutableArray array];
+    if (sUCLog.count > 500) [sUCLog removeObjectAtIndex:0];
+    NSDateFormatter *df = [[NSDateFormatter alloc] init];
+    df.dateFormat = @"HH:mm:ss";
+    [sUCLog addObject:[NSString stringWithFormat:@"%@ %@", [df stringFromDate:[NSDate date]], line]];
+}
+
 @interface UCGrab ()
 @property (nonatomic, strong) NSMutableArray<NSDictionary *> *textItems;
 @property (nonatomic, strong) NSMutableArray<NSString *> *webViewURLs;
@@ -210,8 +221,8 @@ static BOOL UCLooksNumeric(NSString *s) {
 }
 
 - (void)parse {
-    self.fee = self.feeUnit = self.flow = self.flowUnit = self.voice = nil;
-    self.voiceUnit = self.phone = self.cloud = nil;
+    // 注意：不在这里清空 —— 页面被跳转覆盖时抓不到新数据，要沿用上一次的值，
+    // 否则界面会突然一片 "--"。
 
     // 话费
     NSDictionary *feeItem = [self itemNear:@"剩余话费" maxDX:340 maxDY:110];
@@ -282,6 +293,10 @@ static BOOL UCLooksNumeric(NSString *s) {
      [UIScreen mainScreen].scale];
     [s appendFormat:@"PARSE: fee=%@ flow=%@%@ voice=%@ phone=%@\n",
      self.fee, self.flow, self.flowUnit, self.voice, self.phone];
+
+    [s appendString:@"\n--- JUMP LOG ---\n"];
+    if (sUCLog.count == 0) [s appendString:@"(none)\n"];
+    for (NSString *l in sUCLog) [s appendFormat:@"%@\n", l];
 
     [s appendString:@"\n--- WEBVIEW URLS ---\n"];
     if (self.webViewURLs.count == 0) [s appendString:@"(none)\n"];
