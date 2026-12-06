@@ -1,5 +1,5 @@
+#import <math.h>
 #import "UCGrab.h"
-#import <WebKit/WebKit.h>
 #import <objc/runtime.h>
 
 typedef struct {
@@ -12,6 +12,12 @@ typedef struct {
 @property (nonatomic, strong) NSMutableArray<NSDictionary *> *textItems;
 @property (nonatomic, strong) NSMutableArray<NSString *> *webViewURLs;
 @property (nonatomic, strong) NSString *treeDump;
+
+- (void)collectOnMain;
+- (void)parse;
+- (NSArray<UIView *> *)allViews:(UIView *)root;
+- (NSString *)numberInText:(NSString *)t;
+- (NSDictionary *)itemNear:(NSString *)keyword maxDX:(CGFloat)maxDX maxDY:(CGFloat)maxDY;
 @end
 
 @implementation UCGrab
