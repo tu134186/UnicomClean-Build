@@ -104,7 +104,9 @@ static UIImageView *UCImageMake(NSString *symbol, CGFloat size, UIColor *color, 
     self.icon.frame = CGRectInset(self.bounds, p, p);
     self.icon.center = CGPointMake(self.tile.bounds.size.width / 2, self.tile.bounds.size.height / 2);
 }
-@end#pragma mark - 圆按钮
+@end
+
+#pragma mark - 圆按钮
 
 @interface UCRoundButton : UIButton
 @end
