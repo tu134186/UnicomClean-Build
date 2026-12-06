@@ -127,6 +127,31 @@ static UIImageView *UCImageMake(NSString *symbol, CGFloat size, UIColor *color, 
 }
 @end
 
+// 当前最上层可见 VC 的类名（用来判断用户是不是回到了首页）
+static NSString *UCVisibleVCName(void) {
+    UIWindow *w = nil;
+    for (UIWindow *ww in [UIApplication sharedApplication].windows) {
+        if (ww.isKeyWindow && ww.windowLevel < UIWindowLevelStatusBar) { w = ww; break; }
+    }
+    if (!w) {
+        for (UIWindow *ww in [UIApplication sharedApplication].windows) {
+            if (ww.windowLevel == UIWindowLevelNormal) { w = ww; break; }
+        }
+    }
+    if (!w) w = [UIApplication sharedApplication].windows.firstObject;
+    UIViewController *vc = w.rootViewController;
+    int guard = 0;
+    while (vc && guard++ < 14) {
+        UIViewController *n = nil;
+        if (vc.presentedViewController) n = vc.presentedViewController;
+        else if ([vc isKindOfClass:[UITabBarController class]]) n = ((UITabBarController *)vc).selectedViewController;
+        else if ([vc isKindOfClass:[UINavigationController class]]) n = ((UINavigationController *)vc).topViewController;
+        if (!n) break;
+        vc = n;
+    }
+    return vc ? NSStringFromClass([vc class]) : nil;
+}
+
 static CGFloat UIScale(void) {
     static CGFloat s = 0;
     if (s <= 0) s = [UIScreen mainScreen].bounds.size.width / 430.0;
@@ -745,6 +770,8 @@ static CGFloat UIScale(void) {
 @property (nonatomic, assign) BOOL userClosed;
 @property (nonatomic, strong) NSTimer *restoreTimer;
 @property (nonatomic, assign) NSInteger restoreTicks;
+@property (nonatomic, copy) NSString *jumpFromVCName;
+@property (nonatomic, assign) BOOL jumpLeftHome;
 
 - (void)jumpWithKeyword:(NSString *)kw;
 - (void)hidePanelForJump;
@@ -912,6 +939,8 @@ static CGFloat UIScale(void) {
 
 - (void)jumpWithKeyword:(NSString *)kw {
     if (kw.length == 0) return;
+    self.jumpFromVCName = UCVisibleVCName();
+    self.jumpLeftHome = NO;
     [self hidePanelForJump];
 
     NSMutableArray *skip = [NSMutableArray array];
@@ -957,18 +986,27 @@ static CGFloat UIScale(void) {
     if (self.restoreTicks++ > 240) {
         [self.restoreTimer invalidate]; self.restoreTimer = nil; return;
     }
-    __weak typeof(self) wself = self;
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
-        [[UCGrab shared] refresh];
-        UCGrab *g = [UCGrab shared];
-        BOOL home = (g.fee.length > 0 && g.flow.length > 0);
-        if (!home) return;
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [wself.restoreTimer invalidate];
-            wself.restoreTimer = nil;
-            [wself showPanel];
-        });
-    });
+
+    NSString *cur = UCVisibleVCName();
+    if (cur && self.jumpFromVCName && ![cur isEqualToString:self.jumpFromVCName]) {
+        // 已经离开首页，进了别的页面
+        self.jumpLeftHome = YES;
+        return;
+    }
+    if (self.jumpLeftHome) {
+        // 又回到首页了 —— 恢复清爽版
+        [self.restoreTimer invalidate];
+        self.restoreTimer = nil;
+        [self showPanel];
+        return;
+    }
+    if (self.restoreTicks > 6) {
+        // 3 秒还没跳走，说明没点中，恢复面板
+        [self.restoreTimer invalidate];
+        self.restoreTimer = nil;
+        [self toast:@"这个入口没点动，先回清爽版"];
+        [self showPanel];
+    }
 }
 
 - (void)toast:(NSString *)msg {
