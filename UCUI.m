@@ -940,7 +940,7 @@ static CGFloat UIScale(void) {
     if ([kw isEqualToString:@"剩余语音"])     return @[@"剩余语音", @"语音"];
     if ([kw isEqualToString:@"交话费"])       return @[@"交话费", @"充话费", @"充值"];
     if ([kw isEqualToString:@"服务大厅"])     return @[@"服务大厅", @"服务"];
-    if ([kw isEqualToString:@"在线客服"])     return @[@"在线客服", @"在线客服中心"];
+    if ([kw isEqualToString:@"在线客服"])     return @[@"在线客服", @"客服中心", @"服务大厅"];
     if ([kw isEqualToString:@"我的"])         return @[@"我的", @"我的账户"];
     return @[kw];
 }
