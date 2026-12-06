@@ -6,6 +6,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (instancetype)shared;
 
+// 跳转调试日志（会写进 dump）
+void UCLogLine(NSString *line);
+
 // 抓到的数据（nil 表示没抓到）
 @property (nonatomic, copy, nullable) NSString *fee;      // 剩余话费数字，如 49.70
 @property (nonatomic, copy, nullable) NSString *feeUnit;  // 元
