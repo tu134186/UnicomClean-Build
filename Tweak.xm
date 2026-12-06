@@ -36,3 +36,13 @@ static BOOL UCTargetApp(void) {
         });
     }
 }
+
+// 原版页面切换时通知一次，用来判断"用户从详情页回到了首页"
+%hook UIViewController
+- (void)viewDidAppear:(BOOL)animated {
+    %orig;
+    @try {
+        [[UCManager shared] noteVCAppeared:self];
+    } @catch (NSException *e) {}
+}
+%end
