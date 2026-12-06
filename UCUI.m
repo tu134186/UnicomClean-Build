@@ -419,12 +419,12 @@ static CGFloat UIScale(void) {
         // 底部粉色波浪
         UIBezierPath *p = [UIBezierPath bezierPath];
         CGFloat w = rect.size.width, h = rect.size.height;
-        [p moveTo:CGPointMake(0, h)];
-        [p addLineTo:CGPointMake(0, h * 0.42)];
+        [p moveToPoint:CGPointMake(0, h)];
+        [p addLineToPoint:CGPointMake(0, h * 0.42)];
         [p addCurveToPoint:CGPointMake(w, h * 0.30)
              controlPoint1:CGPointMake(w * 0.34, h * -0.08)
              controlPoint2:CGPointMake(w * 0.62, h * 0.72)];
-        [p addLineTo:CGPointMake(w, h)];
+        [p addLineToPoint:CGPointMake(w, h)];
         [p closePath];
         [[UIColor colorWithRed:0.988 green:0.878 blue:0.902 alpha:1.0] setFill];
         [p fill];
@@ -698,7 +698,7 @@ static CGFloat UIScale(void) {
     CGContextSaveGState(ctx);
     CGContextSetShadowWithColor(ctx, CGSizeMake(0, 4), 10,
                                 [UIColor colorWithRed:0.72 green:0.42 blue:0.50 alpha:0.35].CGColor);
-    [UCFillRoundRect(ctx, r, r.size.width / 2.0, [UIColor colorWithWhite:1.0 alpha:0.96])];
+    UCFillRoundRect(ctx, r, r.size.width / 2.0, [UIColor colorWithWhite:1.0 alpha:0.96]);
     CGContextRestoreGState(ctx);
     UCDrawKnot(ctx, CGRectInset(r, r.size.width * 0.22, r.size.width * 0.22), UC_RED, 1.1);
 }
@@ -718,6 +718,15 @@ static CGFloat UIScale(void) {
 @property (nonatomic, strong) UCFloatBall *ball;
 @property (nonatomic, assign) NSInteger probeCount;
 @property (nonatomic, assign) BOOL userClosed;
+
+- (UIWindowScene *)activeScene;
+- (void)buildBall;
+- (void)handlePan:(UIPanGestureRecognizer *)g;
+- (void)beginProbing;
+- (void)probeOnce;
+- (void)showPanel;
+- (void)hidePanel;
+- (void)exportDump;
 @end
 
 @implementation UCManager
