@@ -772,9 +772,12 @@ static CGFloat UIScale(void) {
 @property (nonatomic, assign) NSInteger restoreTicks;
 @property (nonatomic, copy) NSString *jumpFromVCName;
 @property (nonatomic, assign) BOOL jumpLeftHome;
+@property (nonatomic, assign) BOOL jumping;
 
 - (void)jumpWithKeyword:(NSString *)kw;
 - (void)hidePanelForJump;
+- (void)noteVCAppeared:(UIViewController *)vc;
+- (void)fadePanelOut;
 - (void)startRestoreWatch;
 - (void)checkRestore;
 - (void)toast:(NSString *)msg;
@@ -919,6 +922,9 @@ static CGFloat UIScale(void) {
 
 - (void)hidePanel {
     self.userClosed = YES;
+    self.jumping = NO;
+    [self.restoreTimer invalidate];
+    self.restoreTimer = nil;
     self.panelWindow.hidden = YES;
     self.ballWindow.hidden = NO;
 }
@@ -939,29 +945,66 @@ static CGFloat UIScale(void) {
 
 - (void)jumpWithKeyword:(NSString *)kw {
     if (kw.length == 0) return;
-    self.jumpFromVCName = UCVisibleVCName();
-    self.jumpLeftHome = NO;
-    [self hidePanelForJump];
 
     NSMutableArray *skip = [NSMutableArray array];
     if (self.panelWindow) [skip addObject:self.panelWindow];
     if (self.ballWindow)  [skip addObject:self.ballWindow];
 
+    // 清爽版还盖着的时候就把触点发出去 —— 原版在底下完成跳转
     NSArray *cands = [self candidatesFor:kw];
+    BOOL ok = NO;
+    for (NSString *c in cands) {
+        if (UCTapByKeyword(c, skip)) { ok = YES; break; }
+    }
+    if (!ok) {
+        [self toast:@"这个入口没点动"];
+        return;
+    }
+
+    self.jumpFromVCName = UCVisibleVCName();
+    self.jumpLeftHome = NO;
+    self.jumping = YES;
+
     __weak typeof(self) wself = self;
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.30 * NSEC_PER_SEC)),
+    // 等原版 push 动画走完，再把面板淡出，用户看到的就是「清爽版 → 详情页」
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.42 * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
-        BOOL ok = NO;
-        for (NSString *c in cands) {
-            if (UCTapByKeyword(c, skip)) { ok = YES; break; }
-        }
-        if (!ok) {
-            [wself toast:@"原版里没找到这个入口"];
-            [wself showPanel];
-            return;
-        }
+        [wself fadePanelOut];
         [wself startRestoreWatch];
     });
+}
+
+// 原版首页重新出现（用户从详情页返回）时立即把清爽版盖回来
+- (void)noteVCAppeared:(UIViewController *)vc {
+    if (!self.jumping) return;
+    NSString *name = vc ? NSStringFromClass([vc class]) : nil;
+    if (!name || !self.jumpFromVCName) return;
+    if (![name isEqualToString:self.jumpFromVCName]) return;
+
+    self.jumping = NO;
+    [self.restoreTimer invalidate];
+    self.restoreTimer = nil;
+
+    __weak typeof(self) wself = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.10 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        [wself showPanel];
+        wself.panelWindow.alpha = 0.0;
+        [UIView animateWithDuration:0.16 animations:^{ wself.panelWindow.alpha = 1.0; }];
+    });
+}
+
+- (void)fadePanelOut {
+    if (!self.panelWindow || self.panelWindow.hidden) return;
+    UIWindow *w = self.panelWindow;
+    __weak typeof(self) wself = self;
+    [UIView animateWithDuration:0.14 animations:^{
+        w.alpha = 0.0;
+    } completion:^(BOOL finished) {
+        w.hidden = YES;
+        w.alpha = 1.0;
+        if (wself.ballWindow) wself.ballWindow.hidden = NO;
+    }];
 }
 
 - (void)hidePanelForJump {
@@ -980,6 +1023,9 @@ static CGFloat UIScale(void) {
 }
 
 - (void)checkRestore {
+    if (!self.jumping) {
+        [self.restoreTimer invalidate]; self.restoreTimer = nil; return;
+    }
     if (self.panelWindow && !self.panelWindow.hidden) {
         [self.restoreTimer invalidate]; self.restoreTimer = nil; return;
     }
