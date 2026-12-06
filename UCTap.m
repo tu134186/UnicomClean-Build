@@ -68,15 +68,24 @@ static BOOL UCFireGesture(UIGestureRecognizer *g) {
 
 // 从命中视图一路向上找可触发的控件
 static BOOL UCFireFrom(UIView *v) {
+    CGRect screen = [UIScreen mainScreen].bounds;
+    CGFloat screenArea = screen.size.width * screen.size.height;
     UIView *cur = v;
-    for (int depth = 0; depth < 14 && cur; depth++) {
+    for (int depth = 0; depth < 7 && cur; depth++) {
         if (!cur.hidden && cur.alpha > 0.05 && cur.userInteractionEnabled) {
-            if ([cur isKindOfClass:[UIControl class]] && ((UIControl *)cur).enabled) {
-                [(UIControl *)cur sendActionsForControlEvents:UIControlEventTouchUpInside];
-                return YES;
-            }
-            for (UIGestureRecognizer *g in cur.gestureRecognizers) {
-                if (UCFireGesture(g)) return YES;
+            CGRect abs = [cur convertRect:cur.bounds toView:nil];
+            CGFloat area = abs.size.width * abs.size.height;
+            // 大面积容器多半是整页/整块广告位，点了必出事
+            BOOL tooBig = (area > screenArea * 0.42);
+            BOOL offscreen = (abs.origin.y > screen.size.height || CGRectGetMaxY(abs) < 0);
+            if (!tooBig && !offscreen) {
+                if ([cur isKindOfClass:[UIControl class]] && ((UIControl *)cur).enabled) {
+                    [(UIControl *)cur sendActionsForControlEvents:UIControlEventTouchUpInside];
+                    return YES;
+                }
+                for (UIGestureRecognizer *g in cur.gestureRecognizers) {
+                    if (UCFireGesture(g)) return YES;
+                }
             }
         }
         cur = cur.superview;
@@ -85,6 +94,16 @@ static BOOL UCFireFrom(UIView *v) {
 }
 
 #pragma mark - 文本收集
+
+static BOOL UCStrictMatch(NSString *text, NSString *kw) {
+    if (text.length == 0 || kw.length == 0) return NO;
+    NSString *t = [text stringByTrimmingCharactersInSet:
+                   [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if ([t isEqualToString:kw]) return YES;
+    // 只容忍「关键词开头 + 很短的后缀」，不接受"包含"（否则会命中广告文案）
+    if ([t hasPrefix:kw] && t.length <= kw.length + 8) return YES;
+    return NO;
+}
 
 static void UCWalkTexts(UIView *v, NSString *kw, NSMutableArray *hits, int depth) {
     if (!v || depth > 30 || hits.count > 400) return;
@@ -98,7 +117,7 @@ static void UCWalkTexts(UIView *v, NSString *kw, NSMutableArray *hits, int depth
         t = [(UITextField *)v text] ?: [(UITextField *)v placeholder];
     }
 
-    if (t.length && [t rangeOfString:kw].location != NSNotFound) {
+    if (t.length && UCStrictMatch(t, kw)) {
         CGRect abs = [v convertRect:v.bounds toView:nil];
         CGFloat area = abs.size.width * abs.size.height;
         if (area > 0) {
@@ -143,7 +162,7 @@ BOOL UCTapByKeyword(NSString *keyword, NSArray<UIView *> *skipRoots) {
     NSArray *hits = UCCollectHits(keyword, skipRoots);
     NSInteger tried = 0;
     for (NSDictionary *h in hits) {
-        if (tried++ > 30) break;
+        if (tried++ >= 3) break;
         if (UCFireFrom(h[@"view"])) return YES;
     }
     return NO;
