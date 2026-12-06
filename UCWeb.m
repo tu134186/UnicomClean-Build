@@ -91,12 +91,52 @@
     [self.view addSubview:self.spinner];
     [self.spinner startAnimating];
 
-    NSURL *url = [NSURL URLWithString:self.urlString];
-    if (url) {
-        [self.webView loadRequest:[NSURLRequest requestWithURL:url
-                                                    cachePolicy:NSURLRequestUseProtocolCachePolicy
-                                                timeoutInterval:25]];
+    [self syncCookiesThenLoad];
+}
+
+// 把 App 原生层的登录 Cookie 灌进 WKWebView，否则 H5 会当成未登录
+- (void)syncCookiesThenLoad {
+    NSArray<NSHTTPCookie *> *cookies = [[NSHTTPCookieStorage sharedHTTPCookieStorage] cookies];
+    NSMutableArray<NSHTTPCookie *> *unicom = [NSMutableArray array];
+    for (NSHTTPCookie *c in cookies) {
+        NSString *d = c.domain ?: @"";
+        if ([d containsString:@"10010"] || [d containsString:@"unicom"] || [d containsString:@"wo.com"]) {
+            [unicom addObject:c];
+        }
     }
+    if (unicom.count == 0) {
+        [self doLoad];
+        return;
+    }
+
+    WKHTTPCookieStore *store = [WKWebsiteDataStore defaultDataStore].httpCookieStore;
+    dispatch_group_t g = dispatch_group_create();
+    for (NSHTTPCookie *c in unicom) {
+        dispatch_group_enter(g);
+        [store setCookie:c completionHandler:^{ dispatch_group_leave(g); }];
+    }
+    __weak typeof(self) wself = self;
+    __block BOOL done = NO;
+    dispatch_group_notify(g, dispatch_get_main_queue(), ^{
+        if (done) return;
+        done = YES;
+        [wself doLoad];
+    });
+    // 兜底：1.5 秒内没同步完也照样打开
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        if (done) return;
+        done = YES;
+        [wself doLoad];
+    });
+}
+
+- (void)doLoad {
+    NSURL *url = [NSURL URLWithString:self.urlString];
+    if (!url) return;
+    [self.webView loadRequest:[NSURLRequest requestWithURL:url
+                                                cachePolicy:NSURLRequestUseProtocolCachePolicy
+                                            timeoutInterval:25]];
 }
 
 - (void)dealloc {
