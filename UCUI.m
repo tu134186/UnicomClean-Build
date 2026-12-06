@@ -264,6 +264,19 @@ static CGFloat UIScale(void) {
     self.refreshTimer = nil;
 }
 
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    // 从 H5 页面返回时把数据刷新恢复起来
+    if (!self.refreshTimer) {
+        self.refreshTimer = [NSTimer scheduledTimerWithTimeInterval:4.0
+                                                             target:self
+                                                           selector:@selector(tickRefresh)
+                                                           userInfo:nil
+                                                            repeats:YES];
+        [self tickRefresh];
+    }
+}
+
 - (UIStatusBarStyle)preferredStatusBarStyle {
     return UIStatusBarStyleDarkContent;
 }
@@ -779,6 +792,7 @@ static CGFloat UIScale(void) {
 - (void)jumpWithKeyword:(NSString *)kw;
 - (void)hidePanelForJump;
 - (void)noteVCAppeared:(UIViewController *)vc;
+- (void)checkAdVC:(UIViewController *)vc;
 - (void)fadePanelOut;
 - (void)waitForJumpThenFade;
 - (NSString *)urlForKeyword:(NSString *)kw;
@@ -1051,7 +1065,30 @@ static CGFloat UIScale(void) {
 }
 
 // 原版首页重新出现（用户从详情页返回）时立即把清爽版盖回来
+// 启动广告 / 开屏广告：类名带这些词的 VC 一律秒关
+- (void)checkAdVC:(UIViewController *)vc {
+    if (!vc) return;
+    NSString *name = NSStringFromClass([vc class]);
+    if (name.length == 0) return;
+    static NSArray<NSString *> *keys = nil;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        keys = @[@"SplashAd", @"LaunchAd", @"Advert", @"AdDetail", @"StartAd",
+                 @"WelcomeAd", @"OpenScreen", @"BootAd", @"SplashViewController"];
+    });
+    for (NSString *k in keys) {
+        if ([name rangeOfString:k options:NSCaseInsensitiveSearch].location != NSNotFound) {
+            UCLogLine([NSString stringWithFormat:@"blocked ad VC: %@", name]);
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [vc dismissViewControllerAnimated:NO completion:nil];
+            });
+            return;
+        }
+    }
+}
+
 - (void)noteVCAppeared:(UIViewController *)vc {
+    [self checkAdVC:vc];
     if (!self.jumping) return;
     NSString *name = vc ? NSStringFromClass([vc class]) : nil;
     if (!name || !self.jumpFromVCName) return;
