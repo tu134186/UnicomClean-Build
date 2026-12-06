@@ -11,6 +11,7 @@ NS_ASSUME_NONNULL_BEGIN
 @interface UCRootVC : UIViewController
 
 @property (nonatomic, copy, nullable) void (^onClose)(void);      // 点「原版」
+@property (nonatomic, copy, nullable) void (^onJump)(NSString *keyword); // 跳到原版对应页面
 @property (nonatomic, copy, nullable) void (^onDiagnose)(void);   // 长按标题导出日志
 
 - (void)reloadData;
