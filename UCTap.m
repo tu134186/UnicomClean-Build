@@ -70,15 +70,16 @@ static BOOL UCFireGesture(UIGestureRecognizer *g) {
 static BOOL UCFireFrom(UIView *v) {
     CGRect screen = [UIScreen mainScreen].bounds;
     CGFloat screenArea = screen.size.width * screen.size.height;
+    if (v.window && v.window.windowLevel >= 1000) return NO;   // 绝不点自己的界面
     UIView *cur = v;
     for (int depth = 0; depth < 7 && cur; depth++) {
         if (!cur.hidden && cur.alpha > 0.05 && cur.userInteractionEnabled) {
             CGRect abs = [cur convertRect:cur.bounds toView:nil];
             CGFloat area = abs.size.width * abs.size.height;
-            // 大面积容器多半是整页/整块广告位，点了必出事
+            // 大面积容器多半是整页 / 整块广告位，点了必出事。
+            // 注意：不判断"是否在屏幕内" —— 原版首页滚动后卡片会跑到屏幕外，仍然是正确控件。
             BOOL tooBig = (area > screenArea * 0.42);
-            BOOL offscreen = (abs.origin.y > screen.size.height || CGRectGetMaxY(abs) < 0);
-            if (!tooBig && !offscreen) {
+            if (!tooBig) {
                 if ([cur isKindOfClass:[UIControl class]] && ((UIControl *)cur).enabled) {
                     [(UIControl *)cur sendActionsForControlEvents:UIControlEventTouchUpInside];
                     return YES;
