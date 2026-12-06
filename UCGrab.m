@@ -118,6 +118,8 @@ static void UCCollect(UIView *v, CGPoint origin, NSMutableArray *out,
     UIApplication *app = [UIApplication sharedApplication];
     NSArray<UIWindow *> *wins = app.windows;
     for (UIWindow *w in wins) {
+        // 自己的覆盖层（level >= 1000）不参与解析，否则会抓到我们自己的界面，形成自我引用
+        if (w.windowLevel >= 1000) continue;
         [tree appendFormat:@"\n--- WINDOW %@ level=%.0f frame=%@ hidden=%d ---\n",
          NSStringFromClass([w class]), w.windowLevel, NSStringFromCGPoint(w.frame.origin), w.hidden];
         [tree appendFormat:@"%@(%.0f,%.0f %.0fx%.0f)\n", NSStringFromClass([w class]),
@@ -251,8 +253,10 @@ static BOOL UCLooksNumeric(NSString *s) {
     }
 
     // 手机号
+    // 支持 11 位完整号码，也支持运营商的打码格式 156****6058
     NSRegularExpression *phoneRE = [NSRegularExpression regularExpressionWithPattern:
-                                    @"(1[3-9][0-9]{9})" options:0 error:nil];
+                                    @"(1[3-9][0-9]\\*{2,4}[0-9]{4})|(1[3-9][0-9]{9})"
+                                                          options:0 error:nil];
     for (NSDictionary *it in self.textItems) {
         NSString *t = it[@"text"];
         NSArray *ms = [phoneRE matchesInString:t options:0 range:NSMakeRange(0, t.length)];
